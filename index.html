@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linear Regression — Cheat Sheet | COMS3007A</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #f5f4f0;
+    --bg2:      #eeece7;
+    --white:    #ffffff;
+    --ink:      #1a1915;
+    --ink2:     #4a4840;
+    --ink3:     #9a9588;
+    --border:   #d8d5cc;
+    --p1:       #3d35c8;   /* purple — model */
+    --p1l:      #ede9ff;
+    --t1:       #0e8a6a;   /* teal — basis/design */
+    --t1l:      #e2f8f1;
+    --r1:       #c43518;   /* red-coral — cost */
+    --r1l:      #fdf0ec;
+    --g1:       #2d7d3a;   /* green — gradient */
+    --g1l:      #eaf7ec;
+    --a1:       #b56b00;   /* amber — regularisation */
+    --a1l:      #fff8e7;
+    --b1:       #1a5fa8;   /* blue — closed form */
+    --b1l:      #eaf2ff;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Outfit', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 24px;
+  }
+
+  /* ─── PAGE LAYOUT ─── */
+  .page {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* ─── TOP BANNER ─── */
+  .banner {
+    background: var(--ink);
+    color: white;
+    padding: 18px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .banner-title {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .banner-title span { color: #a594f9; }
+  .banner-meta { font-family: var(--mono); font-size: 10px; color: #888; }
+
+  /* ─── GRID COLUMNS ─── */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    border-top: 1.5px solid var(--border);
+  }
+  .col {
+    padding: 18px 20px;
+    border-right: 1px solid var(--border);
+  }
+  .col:last-child { border-right: none; }
+
+  /* ─── SECTION BLOCK ─── */
+  .block {
+    margin-bottom: 18px;
+  }
+  .block-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1.5px solid;
+  }
+  .block-num {
+    font-family: var(--mono);
+    font-size: 9px;
+    background: var(--ink);
+    color: white;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+  .block-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* colour themes */
+  .theme-p .block-header { border-color: var(--p1); color: var(--p1); }
+  .theme-p .block-num  { background: var(--p1); }
+  .theme-t .block-header { border-color: var(--t1); color: var(--t1); }
+  .theme-t .block-num  { background: var(--t1); }
+  .theme-r .block-header { border-color: var(--r1); color: var(--r1); }
+  .theme-r .block-num  { background: var(--r1); }
+  .theme-g .block-header { border-color: var(--g1); color: var(--g1); }
+  .theme-g .block-num  { background: var(--g1); }
+  .theme-a .block-header { border-color: var(--a1); color: var(--a1); }
+  .theme-a .block-num  { background: var(--a1); }
+  .theme-b .block-header { border-color: var(--b1); color: var(--b1); }
+  .theme-b .block-num  { background: var(--b1); }
+  .theme-k .block-header { border-color: var(--ink); color: var(--ink); }
+
+  /* ─── EQ BOX ─── */
+  .eq {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--bg);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 6px 0;
+    color: var(--ink);
+    border-left: 3px solid transparent;
+    line-height: 2;
+  }
+  .eq-p { background: var(--p1l); border-left-color: var(--p1); color: var(--p1); }
+  .eq-t { background: var(--t1l); border-left-color: var(--t1); color: var(--t1); }
+  .eq-r { background: var(--r1l); border-left-color: var(--r1); color: var(--r1); }
+  .eq-g { background: var(--g1l); border-left-color: var(--g1); color: var(--g1); }
+  .eq-a { background: var(--a1l); border-left-color: var(--a1); color: var(--a1); }
+  .eq-b { background: var(--b1l); border-left-color: var(--b1); color: var(--b1); }
+  .eq-k { background: var(--bg2); border-left-color: var(--ink); color: var(--ink); }
+  .eq sub { font-size: 9px; }
+  .eq sup { font-size: 9px; }
+
+  .eq-label {
+    font-family: var(--sans);
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink3);
+    margin-bottom: 2px;
+    display: block;
+  }
+
+  /* ─── BULLET LIST ─── */
+  .blist { list-style: none; }
+  .blist li {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 11.5px;
+    color: var(--ink2);
+    align-items: flex-start;
+  }
+  .blist li::before {
+    content: '→';
+    font-size: 10px;
+    color: var(--ink3);
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+  .blist strong { color: var(--ink); font-weight: 700; }
+
+  /* ─── MINI TABLE ─── */
+  .mtable { width: 100%; border-collapse: collapse; font-size: 11px; margin: 6px 0; }
+  .mtable th {
+    background: var(--bg2);
+    color: var(--ink2);
+    font-weight: 700;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 5px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .mtable td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--bg2);
+    color: var(--ink2);
+    vertical-align: top;
+  }
+  .mtable td:first-child { font-weight: 700; font-family: var(--mono); font-size: 10px; color: var(--ink); }
+  .mtable tr:last-child td { border-bottom: none; }
+  .good { color: var(--g1); font-weight: 700; }
+  .bad  { color: var(--r1); font-weight: 700; }
+  .mid  { color: var(--a1); font-weight: 700; }
+
+  /* ─── MNEMONIC BOX ─── */
+  .mnemo {
+    background: #fffbec;
+    border: 1px solid #e8d98a;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin: 6px 0;
+    font-size: 11px;
+    color: var(--ink2);
+  }
+  .mnemo-title {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--a1);
+    margin-bottom: 4px;
+  }
+  .mnemo-big {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    display: block;
+    margin: 3px 0;
+  }
+
+  /* ─── CALLOUT ─── */
+  .note {
+    background: #fff8e7;
+    border-left: 3px solid var(--a1);
+    padding: 6px 10px;
+    border-radius: 0 4px 4px 0;
+    font-size: 11px;
+    color: var(--ink2);
+    margin: 6px 0;
+  }
+  .note.danger { background: var(--r1l); border-left-color: var(--r1); }
+  .note.info   { background: var(--b1l); border-left-color: var(--b1); }
+  .note.good   { background: var(--g1l); border-left-color: var(--g1); }
+  .note strong { color: var(--ink); }
+
+  /* ─── STEP FLOW ─── */
+  .steps { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+  .step  {
+    display: flex; gap: 8px; align-items: flex-start;
+    font-size: 11px; color: var(--ink2);
+  }
+  .step-n {
+    min-width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--g1);
+    color: white;
+    font-size: 9px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .step strong { color: var(--ink); }
+
+  /* ─── DIVIDER ─── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+  /* ─── BOTTOM BAR (mnemonics) ─── */
+  .bottom {
+    background: var(--ink);
+    padding: 14px 28px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    border-top: 2px solid var(--border);
+  }
+  .bm-card { }
+  .bm-title {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .bm-big {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: #a594f9;
+    letter-spacing: 0.1em;
+  }
+  .bm-body {
+    font-size: 10px;
+    color: #aaa;
+    line-height: 1.6;
+    margin-top: 3px;
+  }
+  .bm-body strong { color: #ddd; }
+
+  /* ─── FORMULA HIGHLIGHT ─── */
+  .star {
+    background: var(--ink);
+    color: #fbbf24;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 6px 0;
+    display: block;
+    text-align: center;
+    letter-spacing: 0.02em;
+    border: 1px solid #fbbf2430;
+  }
+
+  @media print {
+    body { padding: 8px; background: white; }
+    .page { border: none; border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ═══════════════════════════ BANNER -->
+<div class="banner">
+  <div>
+    <div class="banner-title">Linear Regression <span>Cheat Sheet</span></div>
+    <div class="banner-meta" style="margin-top:3px; color:#666;">COMS3007A · Lecture 3 · Model → Cost → Basis → Design → Closed-Form → GD → Regularisation</div>
+  </div>
+  <div class="banner-meta" style="text-align:right;">
+    y = θᵀx<br>
+    θ* = (XᵀX)⁻¹Xᵀy
+  </div>
+</div>
+
+<!-- ═══════════════════════════ 3-COL GRID -->
+<div class="grid">
+
+<!-- ════════ COL 1 ════════ -->
+<div class="col">
+
+  <!-- 1. MODEL -->
+  <div class="block theme-p">
+    <div class="block-header">
+      <span class="block-num">01</span>
+      <span class="block-title">The Model</span>
+    </div>
+
+    <div class="eq-label">1D form</div>
+    <div class="eq eq-p">y = a + bx + η</div>
+
+    <div class="eq-label">General (d dimensions)</div>
+    <div class="eq eq-p">y = f(x,θ) = Σ θᵢxᵢ = θᵀx</div>
+
+    <div class="eq-label">Key convention</div>
+    <div class="eq eq-k">x₀ = 1  →  θ₀ is the bias/intercept</div>
+
+    <ul class="blist" style="margin-top:8px;">
+      <li><strong>θ</strong> = parameters (also called weights w)</li>
+      <li><strong>η</strong> = Gaussian noise (not modelled explicitly)</li>
+      <li><strong>Linear in θ</strong>, NOT necessarily in x!</li>
+      <li>d = input dimensions, n = data points</li>
+    </ul>
+
+    <div class="note info" style="margin-top:8px;">
+      <strong>Key:</strong> "Linear regression" means linear in the parameters θ — features can be x², sin(x), etc. and it's still LR.
+    </div>
+  </div>
+
+  <!-- 2. COST -->
+  <div class="block theme-r">
+    <div class="block-header">
+      <span class="block-num">02</span>
+      <span class="block-title">Cost Function</span>
+    </div>
+
+    <div class="eq-label">MSE cost (also called J or E)</div>
+    <div class="eq eq-r">E(θ) = ½ Σᵢ₌₁ⁿ (y⁽ⁱ⁾ − f(x⁽ⁱ⁾,θ))²</div>
+
+    <div class="eq-label">Matrix form</div>
+    <div class="eq eq-r">E(θ) = ½ ‖y − Xθ‖²</div>
+
+    <ul class="blist" style="margin-top:8px;">
+      <li>½ is a convenience — same θ* with 1 or 1/2n</li>
+      <li>Quadratic in θ → <strong>convex bowl</strong> → one global min</li>
+      <li>E = J = MSE = Loss (all the same!)</li>
+      <li>Each point in weight space = a regression line</li>
+    </ul>
+
+    <div class="note danger">
+      ❌ <strong>Never:</strong> use absolute value |y−ŷ| for the standard formulation — that's L1/MAE loss.
+    </div>
+  </div>
+
+  <!-- 3. BASIS FUNCTIONS -->
+  <div class="block theme-t">
+    <div class="block-header">
+      <span class="block-num">03</span>
+      <span class="block-title">Basis Functions</span>
+    </div>
+
+    <div class="eq-label">General model</div>
+    <div class="eq eq-t">y = Σⱼ₌₀ᵏ θⱼ φⱼ(x)</div>
+
+    <table class="mtable">
+      <thead><tr><th>Type</th><th>Formula</th><th>Nature</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Polynomial</td>
+          <td>φⱼ(x) = xʲ</td>
+          <td class="mid">GLOBAL</td>
+        </tr>
+        <tr>
+          <td>Gaussian (RBF)</td>
+          <td>φⱼ(x) = exp(−(x−μⱼ)²/2σ²)</td>
+          <td class="good">LOCAL</td>
+        </tr>
+        <tr>
+          <td>Cross-term</td>
+          <td>x₃²x₂, x₁x₂, …</td>
+          <td class="mid">GLOBAL</td>
+        </tr>
+        <tr>
+          <td>Trig/log</td>
+          <td>sin(x), log(x), eˣ</td>
+          <td class="mid">varies</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <ul class="blist">
+      <li><strong>Global</strong> (Poly): any change in x affects ALL φⱼ</li>
+      <li><strong>Local</strong> (Gaussian): only nearby φⱼ activate</li>
+      <li>k ≠ d: can use more/fewer φ than raw features</li>
+    </ul>
+  </div>
+
+</div><!-- /col1 -->
+
+<!-- ════════ COL 2 ════════ -->
+<div class="col">
+
+  <!-- 4. DESIGN MATRIX -->
+  <div class="block theme-t">
+    <div class="block-header">
+      <span class="block-num">04</span>
+      <span class="block-title">Design Matrix Φ</span>
+    </div>
+
+    <div class="eq-label">Shape: n × (d+1) — rows=points, cols=basis fns</div>
+    <div class="eq eq-t" style="font-size:11px; line-height:1.9;">
+Φ = ⎡ φ₀(x⁽¹⁾)  φ₁(x⁽¹⁾)  ···  φd(x⁽¹⁾) ⎤
+    ⎢ φ₀(x⁽²⁾)  φ₁(x⁽²⁾)  ···  φd(x⁽²⁾) ⎥
+    ⎣ φ₀(x⁽ⁿ⁾)  φ₁(x⁽ⁿ⁾)  ···  φd(x⁽ⁿ⁾) ⎦
+    </div>
+
+    <div class="eq-label">Default (plain features): x=[0,1,2], degree 3</div>
+    <div class="eq eq-k" style="font-size:10px; line-height:1.9;">
+1   x   x²  x³        y
+[1,  0,  0,  0  ]  → 1.1
+[1,  1,  1,  1  ]  → -0.7
+[1,  2,  4,  8  ]  → -2.6
+[1,  3,  9,  27 ]  → -3.7
+[1,  4,  16, 64 ]  → -2.9
+[1,  5,  25, 125]  →  1.0
+    </div>
+
+    <div class="note good">
+      <strong>Tip:</strong> First column is always <strong>all 1s</strong> (bias). Predictions = Xθ (matrix multiply).
+    </div>
+  </div>
+
+  <!-- 5. CLOSED FORM -->
+  <div class="block theme-b">
+    <div class="block-header">
+      <span class="block-num">05</span>
+      <span class="block-title">Closed-Form Solution</span>
+    </div>
+
+    <div class="eq-label">Derivation: ∂E/∂θ = 0 → Normal Equations</div>
+    <div class="star">★  θ* = (XᵀX)⁻¹ Xᵀy  ★</div>
+
+    <div class="eq-label">With Ridge regularisation</div>
+    <div class="eq eq-b">θ* = (XᵀX + λI')⁻¹ Xᵀy</div>
+    <div class="eq eq-k" style="font-size:10px;">
+I' = diag(0, 1, 1, …, 1)  ← θ₀ NOT regularised
+    </div>
+
+    <ul class="blist" style="margin-top:6px;">
+      <li><strong>(XᵀX)⁻¹Xᵀ</strong> = Moore-Penrose pseudoinverse X⁺</li>
+      <li>Cannot use X⁻¹y — X is not square!</li>
+      <li>y has noise → no exact solution Xθ=y</li>
+      <li>Cost: <span class="bad">O(n³)</span> — slow for large n</li>
+      <li>λ > 0 guarantees matrix is invertible</li>
+    </ul>
+
+    <div class="note danger">
+      ❌ <strong>Never:</strong> θ = X⁻¹y · &nbsp;Always use (XᵀX)⁻¹Xᵀy
+    </div>
+  </div>
+
+  <!-- LECTURE EXAMPLE RESULT -->
+  <div class="block theme-k">
+    <div class="block-header">
+      <span class="block-num">★</span>
+      <span class="block-title">Worked Example Result</span>
+    </div>
+
+    <div class="eq-label">True function (unknown to algorithm)</div>
+    <div class="eq eq-k" style="font-size:11px;">f(x) = 0.2x³ − 0.8x² − x + 1 + η</div>
+    <div class="eq-label">Learned θ* ≈</div>
+    <div class="eq eq-b">[1.09, −1.3, −0.64, 0.18]ᵀ</div>
+    <div class="eq-label">Estimated function</div>
+    <div class="eq eq-p">f̂(x) = 1 − x − 0.8x² + 0.2x³</div>
+    <div class="note good">The estimated curve closely tracks the true curve — normal equations work!</div>
+  </div>
+
+</div><!-- /col2 -->
+
+<!-- ════════ COL 3 ════════ -->
+<div class="col">
+
+  <!-- 6. GRADIENT DESCENT -->
+  <div class="block theme-g">
+    <div class="block-header">
+      <span class="block-num">06</span>
+      <span class="block-title">Gradient Descent</span>
+    </div>
+
+    <div class="eq-label">General update rule</div>
+    <div class="eq eq-g">θⱼ ← θⱼ − α · ∂J(θ)/∂θⱼ</div>
+
+    <div class="eq-label">For MSE: ∂J/∂θⱼ = (ŷ − y) · xⱼ</div>
+    <div class="eq eq-g">θⱼ ← θⱼ − α(f(xⁱ,θ) − y⁽ⁱ⁾)xⱼ⁽ⁱ⁾</div>
+
+    <div class="steps" style="margin-top:8px;">
+      <div class="step"><span class="step-n">1</span><span><strong>Initialise</strong> θ (random or zeros)</span></div>
+      <div class="step"><span class="step-n">2</span><span><strong>Predict</strong>: ŷ = θᵀx⁽ⁱ⁾</span></div>
+      <div class="step"><span class="step-n">3</span><span><strong>Error</strong>: δ = ŷ − y⁽ⁱ⁾</span></div>
+      <div class="step"><span class="step-n">4</span><span><strong>Update ALL θⱼ simultaneously</strong></span></div>
+      <div class="step"><span class="step-n">5</span><span><strong>Stop</strong> when ‖θ_new − θ_old‖² &lt; ε</span></div>
+    </div>
+
+    <table class="mtable" style="margin-top:8px;">
+      <thead><tr><th>α value</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td>Too small</td><td class="mid">Converges slowly</td></tr>
+        <tr><td>Just right</td><td class="good">Smooth convergence</td></tr>
+        <tr><td>Too large</td><td class="bad">Overshoots/diverges</td></tr>
+      </tbody>
+    </table>
+
+    <table class="mtable" style="margin-top:6px;">
+      <thead><tr><th>Variant</th><th>Samples/update</th><th>Speed</th></tr></thead>
+      <tbody>
+        <tr><td>Batch</td><td>All n</td><td class="mid">Slow</td></tr>
+        <tr><td>SGD</td><td>1</td><td class="good">Fast</td></tr>
+        <tr><td>Mini-batch</td><td>~32</td><td class="good">Best</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 7. REGULARISATION -->
+  <div class="block theme-a">
+    <div class="block-header">
+      <span class="block-num">07</span>
+      <span class="block-title">Regularisation (Ridge L2)</span>
+    </div>
+
+    <div class="eq-label">Regularised cost (j=1 to d — NOT j=0!)</div>
+    <div class="eq eq-a">E(θ) = ½Σ(y−ŷ)² + λ Σⱼ₌₁ᵈ θⱼ²</div>
+
+    <div class="eq-label">GD updates with regularisation</div>
+    <div class="eq eq-k" style="font-size:10px; line-height:2.0;">
+θ₀ ← θ₀ − α(ŷ−y)          (no penalty!)
+θⱼ ← θⱼ − α[(ŷ−y)xⱼ + λθⱼ]  (j ≥ 1)
+    </div>
+
+    <table class="mtable" style="margin-top:6px;">
+      <thead><tr><th>λ</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>λ = 0</td><td>Standard regression, no penalty</td></tr>
+        <tr><td>λ small</td><td class="good">Mild regularisation</td></tr>
+        <tr><td>λ large</td><td class="mid">Weights shrink → straight line</td></tr>
+        <tr><td>λ → ∞</td><td class="bad">All weights → 0 (underfits)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note danger">
+      ❌ <strong>Never regularise θ₀</strong> — it shifts predictions toward 0 unnaturally.
+    </div>
+  </div>
+
+  <!-- 8. OVERFIT/UNDERFIT -->
+  <div class="block theme-r">
+    <div class="block-header">
+      <span class="block-num">08</span>
+      <span class="block-title">Over/Underfitting</span>
+    </div>
+
+    <table class="mtable">
+      <thead><tr><th></th><th>Train err</th><th>Test err</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td>Underfit</td><td class="mid">High</td><td class="mid">High</td><td>More features/φ</td></tr>
+        <tr><td>Just right</td><td class="good">Low</td><td class="good">Low</td><td>✓</td></tr>
+        <tr><td>Overfit</td><td class="good">~0</td><td class="bad">High</td><td>↑ λ or ↓ features</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note info" style="margin-top:6px;">
+      <strong>Bias-Variance:</strong> Underfit = high bias. Overfit = high variance. Goal: balance both.
+    </div>
+  </div>
+
+</div><!-- /col3 -->
+</div><!-- /grid -->
+
+<!-- ═══════════════════════════ BOTTOM MNEMONICS BAR -->
+<div class="bottom">
+
+  <div class="bm-card">
+    <div class="bm-title">⚡ The Big 7 (lecture recap)</div>
+    <div class="bm-big">M·C·B·D·C·G·R</div>
+    <div class="bm-body">
+      <strong>M</strong>odel · <strong>C</strong>ost · <strong>B</strong>asis fns ·
+      <strong>D</strong>esign matrix · <strong>C</strong>losed-form ·
+      <strong>G</strong>radient descent · <strong>R</strong>egularisation<br>
+      "My Class Brings Down Correct Grade Results"
+    </div>
+  </div>
+
+  <div class="bm-card">
+    <div class="bm-title">⚡ GD steps mnemonic</div>
+    <div class="bm-big">I · C · E · U</div>
+    <div class="bm-body">
+      <strong>I</strong>nitialise · <strong>C</strong>ompute error ·
+      <strong>E</strong>valuate gradient · <strong>U</strong>pdate θ<br>
+      "GD stays ICE-cold and U-turns to the minimum"
+    </div>
+  </div>
+
+  <div class="bm-card">
+    <div class="bm-title">⚡ Basis function memory</div>
+    <div class="bm-big">PG Rating</div>
+    <div class="bm-body">
+      <strong>P</strong>olynomial = <strong>P</strong>lanet-wide (Global) 🌍<br>
+      <strong>G</strong>aussian = <strong>G</strong>arden-local (Local) 🌱<br>
+      P affects everything, G only affects its neighbourhood
+    </div>
+  </div>
+
+  <div class="bm-card">
+    <div class="bm-title">⚡ Common exam pitfalls</div>
+    <div class="bm-big" style="font-size:12px; color:#f87171; line-height:1.9;">
+      ❌ Regularise θ₀<br>
+      ❌ Use θ = X⁻¹y<br>
+      ❌ Forget x₀=1<br>
+      ❌ Non-simultaneous update
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /page -->
+</body>
+</html>
